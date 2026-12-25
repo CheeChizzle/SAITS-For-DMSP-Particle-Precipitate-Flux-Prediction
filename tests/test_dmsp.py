@@ -120,3 +120,59 @@ def test_mlt_round_trip():
     mlt = np.array([0.0, 5.5, 12.0, 23.5])
     angle = mlt * 2 * np.pi / 24
     np.testing.assert_allclose(evaluate.mlt_from_cyclic(np.sin(angle), np.cos(angle)), mlt, atol=1e-9)
+
+
+def test_hiding_drivers_in_the_tail_and_freezing_them():
+    X = np.arange(2 * 20 * 3, dtype="float32").reshape(2, 20, 3)
+    hidden, mask = windows.hide_tail(X, 5, also=[2])
+    assert np.isnan(hidden[:, -5:, [0, 2]]).all() and np.isfinite(hidden[:, -5:, 1]).all()
+    assert np.isfinite(hidden[:, :-5]).all() and mask.sum() == 10
+    X[0, 14, 2] = np.nan                          # the last known value is then one minute earlier
+    frozen = windows.freeze_tail(X, 5, [2])
+    assert (frozen[0, -5:, 2] == X[0, 13, 2]).all() and (frozen[1, -5:, 2] == X[1, 14, 2]).all()
+
+
+def test_one_orbit_ago_prefers_the_exact_minute():
+    X = np.full((1, 110, 1), np.nan)
+    X[0, 0, 0], X[0, 1, 0] = 5, 7
+    out = evaluate.one_orbit_ago(X, period=101)
+    assert out[0, 101] == 5 and out[0, 102] == 7 and out[0, 103] == 7 and np.isnan(out[0, 100 - 2])
+
+
+def test_compare_finds_real_differences_only():
+    rng = np.random.default_rng(0)
+    days = np.repeat(np.arange("2014-01-01", "2014-03-02", dtype="datetime64[D]"), 50)
+    obs = rng.normal(size=len(days))
+    noise = lambda size: obs + rng.normal(0, size, len(days))
+    assert evaluate.compare(obs, [noise(.5) for _ in range(3)], noise(1), days)["verdict"] == "better"
+    assert evaluate.compare(obs, [noise(1.5) for _ in range(3)], noise(1), days)["verdict"] == "worse"
+    same = evaluate.compare(obs, [noise(1) for _ in range(3)], noise(1), days)
+    assert same["verdict"] == "no clear difference" and same["low"] < same["difference"] < same["high"]
+
+
+def test_compare_ignores_trivial_differences():
+    days = np.repeat(np.arange("2014-01-01", "2014-03-02", dtype="datetime64[D]"), 50)
+    obs = np.zeros(len(days))
+    assert evaluate.compare(obs, [obs + 1.001], obs + 1, days)["verdict"] == "no clear difference"
+
+
+def test_nearby_correction_uses_visible_errors():
+    from dmsp.forest import nearby_correction
+    forest, flux = np.zeros((1, 50)), np.full((1, 50), np.nan)
+    flux[0, :10] = 1
+    out = nearby_correction(flux, forest, reach=5, caution=0.3)
+    assert 0.5 < out[0, 10] < 1 and out[0, 49] < 0.05
+    np.testing.assert_allclose(nearby_correction(np.full((1, 50), np.nan), forest, 5, 1), forest)
+
+
+def test_saits_masks_hide_the_right_values():
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("pypots")
+    from dmsp.saits import Settings, _choose_hidden
+    known = torch.rand(200, 96, 3, generator=torch.Generator().manual_seed(1)) < 0.8
+    g = torch.Generator().manual_seed(0)
+    score, hidden = _choose_hidden(known, Settings("a", ("y", "p", "d")), g)
+    assert not (score & ~known).any() and not hidden[..., 1:].any() and score[..., 0].any()
+    score, hidden = _choose_hidden(known, Settings("b", ("y", "p", "d"), hide="tail", hide_in_tail=("d",), max_hidden=60), g)
+    assert not score[..., 1:].any() and not hidden[..., 1].any() and not hidden[:, :36].any()
+    assert (hidden[:, -5:, 2] == known[:, -5:, 2]).all() and (hidden[:, -5:, 0] == known[:, -5:, 0]).all()

@@ -12,26 +12,29 @@ Planned for a single Colab T4. Finishing 1-3 gives a complete, defensible projec
 
 **Done when** `scores.csv` has rows for climatology, random forest, PrecipNet and SAITS.
 
+**Result:** SAITS beat climatology and interpolation but lost to the random forest on all three tasks (2014: RMSE 0.78-0.81 against 0.73-0.77). See [PROGRESS.md](PROGRESS.md).
+
 ## 2. Answer the main question: does SAITS help?
 
 The random forest already knows position and drivers. SAITS only adds value if the *surrounding flux* carries extra information, so "SAITS beats the random forest at gap filling" is the claim to test.
 
-- [ ] Compare SAITS with the random forest on all three tasks
-- [ ] Repeat SAITS with 3 seeds and report mean and spread
-- [ ] If it loses, try one change at a time and choose using **validation (2013) only**:
-  - more inputs (vsw, By, AL, time-history columns), since the forest has 25 and SAITS has 7
-  - hide 10-20 minute *blocks* during training; PyPOTS hides isolated points, which is easier than the test
-  - `SEQ_LEN` of 48 or 192, or `d_model` of 128
+Run [07_saits_vs_forest](../notebooks/07_saits_vs_forest.ipynb), which:
+
+- [ ] checks whether nearby flux helps at all, using a simple correction to the forest
+- [ ] changes SAITS one thing at a time (what it practises on, loss, inputs, width), and chooses using **validation (2013) only**
+- [ ] trains the finalists with 3 seeds and compares them with the forest, with 95% intervals
 
 **Done when** you can state the RMSE difference with its spread. A clear "no" is also a publishable result.
 
 ## 3. Find out how far ahead flux can be predicted
 
-Month-ahead, minute-level forecasting is not realistic: the drivers a month ahead are unknown, and flux along an orbit changes within minutes. Replace it with a lead-time curve.
+Month-ahead, minute-level forecasting is not realistic: the drivers a month ahead are unknown, and flux along an orbit changes within minutes. A lead-time curve replaces it.
 
-- [ ] Score 5, 15, 30 and 60 minutes ahead with `windows.hide_tail`
-- [ ] Run it twice: with drivers known (the current setup, a best case) and with drivers hidden too (a real forecast)
-- [ ] Plot RMSE against lead time for SAITS, persistence and climatology
+Run [08_forecast_lead_time](../notebooks/08_forecast_lead_time.ipynb), which:
+
+- [ ] scores every lead time from 1 to 60 minutes, in 5-minute steps
+- [ ] does so twice: with drivers known (a best case) and with drivers hidden (a real forecast)
+- [ ] plots SAITS against the random forest, persistence, one orbit ago and climatology
 
 **Done when** you can say "SAITS beats climatology up to N minutes ahead".
 
@@ -57,7 +60,7 @@ This was one of the open questions in your original notes.
 
 ## Working within Colab limits
 
-- **Training cost (estimate):** the original run did about 60 steps per second. The new windows need far fewer steps per epoch, so expect an epoch to take well under a minute. Confirm this on the first run.
-- **Disconnects:** SAITS saves to Drive only after training finishes, and later runs reuse that file. Set `RETRAIN = True` after changing the model or its data.
-- **GPU out of memory:** lower `BATCH`, or `chunk` in `saits_fill`. Restart the runtime after an out-of-memory error, because the memory often stays occupied.
+- **Training cost:** notebook 06 took 18 seconds per epoch on Colab and stopped after 18 epochs. Notebook 07 trains up to 10 models and 08 trains 6, so expect a few hours in total. They can be split over several sessions.
+- **Disconnects:** 07 and 08 save each finished model to Drive and skip it next time. Only the model being trained is lost. Notebook 06 saves at the end only.
+- **GPU out of memory:** lower `batch` in the call to `train`, then restart the runtime, because the memory often stays occupied.
 - **RAM:** notebook 01 reads the CSV in chunks and should need roughly 4-5 GB, so standard RAM is enough. If a runtime crashes, note which cell was running before moving to a larger one.

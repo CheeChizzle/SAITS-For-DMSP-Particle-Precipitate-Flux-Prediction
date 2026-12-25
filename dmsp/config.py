@@ -40,4 +40,14 @@ RF_FEATURES = ["ID_SC", "SC_AACGM_LAT", "sin_SC_AACGM_LTIME", "cos_SC_AACGM_LTIM
                "sin_ut", "cos_ut", "F107", "Bz", "By", "Bx", "AE", "AL", "AU", "SymH", "PC",
                "vsw", "psw", "newell", "Bz_1hr", "AE_1hr", "vsw_1hr", "Bz_3hr", "AE_3hr"]
 
+# Inputs that are known in advance (satellite, orbit position, date). Everything else is a
+# geomagnetic or solar-wind driver, which a real forecast would not have for future minutes.
+KNOWN_AHEAD = ["ID_SC", "SC_AACGM_LAT", "sin_SC_AACGM_LTIME", "cos_SC_AACGM_LTIME",
+               "sin_doy", "cos_doy", "sin_ut", "cos_ut"]
+DRIVERS = [f for f in RF_FEATURES if f not in KNOWN_AHEAD]
+
+# ---- Forecasting (notebook 08) ---------------------------------------------
+FORECAST_SEQ_LEN = 192           # 132 minutes of history: more than one full orbit
+FORECAST_MINUTES = 60
+
 SEED = 0

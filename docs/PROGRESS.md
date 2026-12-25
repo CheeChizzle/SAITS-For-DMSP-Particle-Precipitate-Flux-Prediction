@@ -1,8 +1,37 @@
 # Where the project stands
 
+## Milestone 1: first valid results
+
+RMSE in log10 flux on test data the models never saw (lower is better). From [results/scores.csv](../results/scores.csv).
+
+**Predicting flux from position and drivers at the same minute**
+
+| Model | 2014 | F16 in 2010 |
+|---|---|---|
+| PrecipNet (published) | not a fair test | **0.758** |
+| Random forest | **0.771** | 0.865 |
+| Climatology | 0.887 | 1.062 |
+
+**Filling hidden minutes**
+
+| Task | SAITS | Random forest | Climatology | Interpolation |
+|---|---|---|---|---|
+| Fill 10 min, 2014 | 0.789 | **0.769** | 0.887 | 1.503 |
+| Fill 20 min, 2014 | 0.812 | **0.775** | 0.890 | 1.680 |
+| Forecast 15 min, 2014 | 0.782 | **0.734** | 0.845 | 1.676 |
+| Fill 10 min, F16 in 2010 | 0.949 | **0.876** | 1.061 | 1.834 |
+| Fill 20 min, F16 in 2010 | 0.979 | **0.874** | 1.064 | 2.040 |
+| Forecast 15 min, F16 in 2010 | 0.985 | **0.858** | 1.064 | 2.021 |
+
+- SAITS clearly beats climatology and interpolation, but the random forest beats SAITS everywhere.
+- Giving the forest the satellite ID cut its F16 error from 0.966 to 0.865, so satellites differ systematically.
+- This was one SAITS run. It was trained on absolute error, with 7 inputs to the forest's 25, and mostly practised on something other than flux gaps. Notebook 07 tests whether that explains the result.
+
+# The original notebook
+
 Based on the code and saved outputs in the [original notebook](../archive/Solar_SURF_DSMP_original.ipynb). Cell numbers count from 0 in that file.
 
-**In short:** the data, visualizations and model setup work. No model has a valid score yet. SAITS was trained once but never evaluated, and the two saved PrecipNet scores come from faulty comparisons.
+**In short:** the data, visualizations and model setup worked, but no model had a valid score. SAITS was trained once but never evaluated, and the two saved PrecipNet scores come from faulty comparisons.
 
 ## What was done
 
@@ -44,7 +73,7 @@ These change what the earlier results mean. All are addressed in the new noteboo
 ## Abstract claims to revisit
 
 - **Random forest baselines:** if you have that code elsewhere (another notebook or the remote machine), add it. If not, use the results from notebook 05.
-- **"Results demonstrate the promise ... of advanced sequence models":** there is no SAITS result to support this yet. Notebook 06 will provide one.
+- **"Results demonstrate the promise ... of advanced sequence models":** so far SAITS beats simple baselines but not a random forest. Reword this once notebooks 07 and 08 have run.
 - **"Computational resource limitations constrained large-scale experiments":** much of the cost came from near-duplicate windows. The redesigned training set should fit easily on a T4.
 
 ## What the reorganization changed
@@ -52,4 +81,3 @@ These change what the earlier results mean. All are addressed in the new noteboo
 - One 84-cell notebook became six, each with a single purpose, sharing code in `dmsp/`.
 - The random forest and climatology baselines, the time-based splits, and the SAITS evaluation are **new**.
 - PrecipNet's weights are now read directly from its file, because the newest Keras can no longer open it.
-- Notebooks 01, 02, 04, 05 and 06 were tested on synthetic data, and 03 on live NASA data. None has been run in Colab or on the real DMSP file, so there are **no real scores yet**.

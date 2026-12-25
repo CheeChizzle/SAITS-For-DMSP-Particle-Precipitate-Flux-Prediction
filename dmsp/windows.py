@@ -51,12 +51,13 @@ class Scaler:
     """NaN-aware standardisation. Fit on training windows only, then reuse everywhere."""
 
     def fit(self, X):
-        flat = X.reshape(-1, X.shape[-1]).astype("float64")
-        self.mean, self.std = np.nanmean(flat, 0), np.nanstd(flat, 0) + 1e-8
+        # One feature at a time: a float64 copy of all training windows would take gigabytes.
+        stats = [(np.nanmean(c), np.nanstd(c)) for c in (X[..., j].astype("float64") for j in range(X.shape[-1]))]
+        self.mean, self.std = np.array([m for m, _ in stats]), np.array([s for _, s in stats]) + 1e-8
         return self
 
     def transform(self, X):
-        return ((X - self.mean) / self.std).astype("float32")
+        return (X - self.mean.astype("float32")) / self.std.astype("float32")
 
     def inverse_target(self, y):
         """Undo the scaling for the target (feature 0)."""
@@ -71,11 +72,28 @@ def hide_block(X, length, seed=C.SEED):
     return _hide(X, (steps >= starts[:, None]) & (steps < starts[:, None] + length))
 
 
-def hide_tail(X, length):
-    """Forecast-style test: hide the target for the last `length` minutes of each window."""
+def hide_tail(X, length, also=()):
+    """Forecast-style test: hide the target for the last `length` minutes of each window.
+
+    `also` lists the indices of other features to hide there, such as future drivers.
+    """
     where = np.zeros(X.shape[:2], bool)
     where[:, -length:] = True
-    return _hide(X, where)
+    hidden, mask = _hide(X, where)
+    hidden[:, -length:, list(also)] = np.nan
+    return hidden, mask
+
+
+def freeze_tail(X, length, columns):
+    """Replace `columns` in the last `length` minutes with their last value known before that."""
+    out = X.copy()
+    history = X[:, :-length]
+    for j in columns:
+        ok = np.isfinite(history[..., j])
+        last = ok.shape[1] - 1 - ok[:, ::-1].argmax(axis=1)
+        value = np.where(ok.any(axis=1), history[np.arange(len(X)), last, j], np.nan)
+        out[:, -length:, j] = value[:, None]
+    return out
 
 
 def _hide(X, where):

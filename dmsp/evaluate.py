@@ -62,6 +62,48 @@ def interpolate(X):
     return out
 
 
+def one_orbit_ago(X, period=101):
+    """Predict the flux seen one orbit earlier, using the nearest minute within 2; NaN if there is none."""
+    y, out = X[..., 0], np.full(X.shape[:2], np.nan)
+    for shift in (period + 2, period - 2, period + 1, period - 1, period):
+        earlier = np.full_like(out, np.nan)
+        earlier[:, shift:] = y[:, :-shift]
+        out = np.where(np.isfinite(earlier), earlier, out)
+    return out
+
+
+def compare(obs, preds, reference, days, n_boot=2000, min_effect=0.005, seed=C.SEED):
+    """RMSE of a model minus RMSE of a reference on the same minutes. Negative: the model is better.
+
+    `preds` holds one prediction per training seed. The 95% interval resamples whole days,
+    because errors within a day are related and treating minutes as independent would make the
+    interval far too narrow. A verdict needs an interval that excludes zero, seeds that all agree,
+    and a difference of at least `min_effect`, so that trivial differences are not called wins.
+    """
+    preds = [np.asarray(p, "float64") for p in preds]
+    obs, reference = np.asarray(obs, "float64"), np.asarray(reference, "float64")
+    _, day = np.unique(np.asarray(days, "datetime64[D]"), return_inverse=True)
+    count = np.bincount(day)
+    sse = np.array([np.bincount(day, (p - obs) ** 2) for p in preds])
+    sse_ref = np.bincount(day, (reference - obs) ** 2)
+
+    per_seed = np.sqrt(sse.sum(1) / count.sum())
+    ref = np.sqrt(sse_ref.sum() / count.sum())
+    draws = np.random.default_rng(seed).multinomial(len(count), np.full(len(count), 1 / len(count)), n_boot)
+    total = draws @ count
+    boot = np.sqrt((draws @ sse.T) / total[:, None]).mean(1) - np.sqrt(draws @ sse_ref / total)
+    low, high = np.percentile(boot, [2.5, 97.5])
+    diff = per_seed - ref
+    if high < 0 and (diff < 0).all() and diff.mean() <= -min_effect:
+        verdict = "better"
+    elif low > 0 and (diff > 0).all() and diff.mean() >= min_effect:
+        verdict = "worse"
+    else:
+        verdict = "no clear difference"
+    return {"n": len(obs), "RMSE": per_seed.mean(), "seed_sd": per_seed.std(ddof=1) if len(preds) > 1 else np.nan,
+            "RMSE_reference": ref, "difference": diff.mean(), "low": low, "high": high, "verdict": verdict}
+
+
 def save_result(model, task, dataset, scores):
     """Add or replace one row of results/scores.csv, so every notebook reports to one table."""
     C.RESULTS_DIR.mkdir(parents=True, exist_ok=True)

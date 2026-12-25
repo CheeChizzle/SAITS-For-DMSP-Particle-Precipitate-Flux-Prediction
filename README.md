@@ -17,8 +17,10 @@ Run them in order in Google Colab. Each one starts with a setup cell that mounts
 | [04_precipnet_benchmark](notebooks/04_precipnet_benchmark.ipynb) | Score the published PrecipNet model | CPU |
 | [05_baselines](notebooks/05_baselines.ipynb) | Climatology and random forest | CPU |
 | [06_saits](notebooks/06_saits.ipynb) | Train SAITS and score it on hidden flux | T4 GPU |
+| [07_saits_vs_forest](notebooks/07_saits_vs_forest.ipynb) | Milestone 2: can a better-trained SAITS beat the forest? | T4 GPU |
+| [08_forecast_lead_time](notebooks/08_forecast_lead_time.ipynb) | Milestone 3: error against minutes ahead | T4 GPU |
 
-Only 06 needs a GPU, so use a CPU runtime for the rest to save your T4 allowance.
+Only 06-08 need a GPU, so use a CPU runtime for the rest to save your GPU allowance.
 
 ## Setup
 
@@ -31,7 +33,8 @@ Colab gets the shared code from GitHub, so **push changes to `dmsp/` before usin
 
 ```
 notebooks/   the workflow, one task per notebook
-dmsp/        shared code: config (paths, splits), data, windows, evaluate, plots
+dmsp/        shared code: config (paths, splits), data, windows, evaluate, plots, forest, saits
+results/     score tables copied from Drive
 docs/        progress summary and milestones
 tests/       quick checks of dmsp/ (python -m pytest tests)
 archive/     the original single notebook, unchanged, with its saved outputs
