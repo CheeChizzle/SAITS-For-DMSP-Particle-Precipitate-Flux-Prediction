@@ -20,9 +20,9 @@ The random forest already knows position and drivers. SAITS only adds value if t
 
 Run [07_saits_vs_forest](../notebooks/07_saits_vs_forest.ipynb), which:
 
-- [ ] checks whether nearby flux helps at all, using a simple correction to the forest
-- [ ] changes SAITS one thing at a time (what it practises on, loss, inputs, width), and chooses using **validation (2013) only**
-- [ ] trains the finalists with 3 seeds and compares them with the forest, with 95% intervals
+- [x] checks whether nearby flux helps at all, using a simple correction to the forest
+- [x] changes SAITS one thing at a time (what it practises on, loss, inputs, width), and chooses using **validation (2013) only**
+- [x] trains the finalists with 3 seeds and compares them with the forest, with 95% intervals
 
 **Done when** you can state the RMSE difference with its spread. A clear "no" is also a publishable result.
 
@@ -32,9 +32,9 @@ Month-ahead, minute-level forecasting is not realistic: the drivers a month ahea
 
 Run [08_forecast_lead_time](../notebooks/08_forecast_lead_time.ipynb), which:
 
-- [ ] scores every lead time from 1 to 60 minutes, in 5-minute steps
-- [ ] does so twice: with drivers known (a best case) and with drivers hidden (a real forecast)
-- [ ] plots SAITS against the random forest, persistence, one orbit ago and climatology
+- [x] scores every lead time from 1 to 60 minutes, in 5-minute steps
+- [x] does so twice: with drivers known (a best case) and with drivers hidden (a real forecast)
+- [x] plots SAITS against the random forest, persistence, one orbit ago and climatology
 
 **Done when** you can say "SAITS beats climatology up to N minutes ahead".
 
