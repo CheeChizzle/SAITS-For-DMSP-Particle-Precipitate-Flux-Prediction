@@ -35,7 +35,8 @@ SAITS_FEATURES = [LOG_FLUX, "SC_AACGM_LAT", "sin_SC_AACGM_LTIME", "cos_SC_AACGM_
                   "AE", "Bz", "SymH"]
 
 # ---- Random forest ---------------------------------------------------------
-RF_FEATURES = ["SC_AACGM_LAT", "sin_SC_AACGM_LTIME", "cos_SC_AACGM_LTIME", "sin_doy", "cos_doy",
+# ID_SC matters: the quiet background level differs between satellites.
+RF_FEATURES = ["ID_SC", "SC_AACGM_LAT", "sin_SC_AACGM_LTIME", "cos_SC_AACGM_LTIME", "sin_doy", "cos_doy",
                "sin_ut", "cos_ut", "F107", "Bz", "By", "Bx", "AE", "AL", "AU", "SymH", "PC",
                "vsw", "psw", "newell", "Bz_1hr", "AE_1hr", "vsw_1hr", "Bz_3hr", "AE_3hr"]
 

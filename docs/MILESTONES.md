@@ -19,7 +19,7 @@ The random forest already knows position and drivers. SAITS only adds value if t
 - [ ] Compare SAITS with the random forest on all three tasks
 - [ ] Repeat SAITS with 3 seeds and report mean and spread
 - [ ] If it loses, try one change at a time and choose using **validation (2013) only**:
-  - more inputs (vsw, By, AL, time-history columns), since the forest has 24 and SAITS has 7
+  - more inputs (vsw, By, AL, time-history columns), since the forest has 25 and SAITS has 7
   - hide 10-20 minute *blocks* during training; PyPOTS hides isolated points, which is easier than the test
   - `SEQ_LEN` of 48 or 192, or `d_model` of 128
 
