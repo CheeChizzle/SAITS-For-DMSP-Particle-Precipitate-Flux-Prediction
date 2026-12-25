@@ -53,10 +53,10 @@ This was one of the open questions in your original notes.
 
 Run [09_quiet_and_active](../notebooks/09_quiet_and_active.ipynb). It trains nothing, so a CPU runtime is enough, but it needs the models that notebook 07 saved to Drive. It:
 
-- [ ] reports RMSE by AE level for every model, and whether SAITS is better at each level
-- [ ] checks bias at high flux. Models trained on squared error usually underpredict the extremes that matter most
-- [ ] picks three storms in the test years using SymH, and plots observed against predicted flux
-- [ ] compares SAITS with PrecipNet on the same minutes of F16 in 2010, for the first time
+- [x] reports RMSE by AE level for every model, and whether SAITS is better at each level
+- [x] checks bias at high flux. Models trained on squared error usually underpredict the extremes that matter most
+- [x] picks three storms in the test years using SymH, and plots observed against predicted flux
+- [x] compares SAITS with PrecipNet on the same minutes of F16 in 2010, for the first time
 
 **Done when** you can say whether SAITS keeps its advantage in active conditions, and how much of the strong flux it misses. Copy `milestone4_*` from `MyDrive/dmsp_saits/results/` into `results/`.
 
