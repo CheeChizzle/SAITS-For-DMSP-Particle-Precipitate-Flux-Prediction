@@ -4,7 +4,9 @@ from pathlib import Path
 
 # ---- Paths -----------------------------------------------------------------
 # Defaults are for Colab + Google Drive. Set the environment variables to run elsewhere.
-RAW_CSV = Path(os.environ.get("DMSP_CSV", "/content/drive/MyDrive/AI_Ready_DMSP_Data.csv"))
+ZENODO_URL = "https://zenodo.org/records/4281122/files/AI_Ready_DMSP_Data.csv"
+ZENODO_BYTES = 3_347_570_527
+RAW_CSV = Path(os.environ.get("DMSP_CSV", "/content/AI_Ready_DMSP_Data.csv"))   # Colab's own disk
 WORK_DIR = Path(os.environ.get("DMSP_WORK_DIR", "/content/drive/MyDrive/dmsp_saits"))
 PARQUET = WORK_DIR / "dmsp_clean.parquet"
 RESULTS_DIR = WORK_DIR / "results"

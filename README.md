@@ -22,9 +22,8 @@ Only 06 needs a GPU, so use a CPU runtime for the rest to save your T4 allowance
 
 ## Setup
 
-1. Download the [AI-ready DMSP dataset](http://doi.org/10.5281/zenodo.4281122) and put it at `MyDrive/AI_Ready_DMSP_Data.csv`.
-2. Open `01_prepare_data` in Colab and run all cells.
-3. Continue with the others. Cleaned data, models and `results/scores.csv` are saved in `MyDrive/dmsp_saits/`, so they survive a disconnect.
+1. Open `01_prepare_data` in Colab and run all cells. It downloads the [AI-ready DMSP dataset](https://zenodo.org/records/4281122) (3.3 GB) from Zenodo, so any Google account works.
+2. Continue with the others. Cleaned data, models and `results/scores.csv` are saved in `MyDrive/dmsp_saits/`, so they survive a disconnect.
 
 Colab gets the shared code from GitHub, so **push changes to `dmsp/` before using them in Colab**.
 

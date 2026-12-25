@@ -25,6 +25,28 @@ def test_clean_drops_bad_rows_and_converts_units():
     assert out[C.LOG_FLUX].tolist() == pytest.approx([np.log10(C.FLUX_FLOOR), 10.0])
 
 
+def test_chunked_reading_matches_cleaning_everything_at_once(tmp_path):
+    raw = pd.DataFrame({"Datetimes": pd.date_range("2012-01-01", periods=25, freq="1min").astype(str)[::-1],
+                        "ID_SC": [16.0, 17.0] * 12 + [16.0], C.FLUX: np.linspace(1e8, 1e11, 25)})
+    raw.loc[3, C.FLUX] = np.nan
+    raw = pd.concat([raw, raw.iloc[:2]], ignore_index=True)      # repeated rows, in a different chunk
+    raw.to_csv(tmp_path / "raw.csv", index=False)
+    chunked, counts = data.read_clean(tmp_path / "raw.csv", chunk_rows=7)
+    pd.testing.assert_frame_equal(chunked, data.read_clean(tmp_path / "raw.csv", chunk_rows=1000)[0])
+    assert len(chunked) == 24 and counts["raw rows"] == 27 and counts["rows with NaN"] == 1
+
+
+def test_download_reuses_a_complete_file_and_rejects_wrong_size(tmp_path, monkeypatch):
+    path = tmp_path / "raw.csv"
+    monkeypatch.setattr(C, "RAW_CSV", path)
+    monkeypatch.setattr(C, "ZENODO_BYTES", 3)
+    path.write_text("abc")
+    assert data.download_csv() == path
+    path.write_text("too long")
+    with pytest.raises(OSError):
+        data.download_csv()
+
+
 def test_splits_do_not_overlap_and_2010_is_never_trained_on():
     df = pd.concat([table(s, f"{y}-06-01", 5) for y in (2009, 2010, 2012, 2013, 2014) for s in (16, 17)], ignore_index=True)
     parts = data.split(df)

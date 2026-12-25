@@ -59,4 +59,4 @@ This was one of the open questions in your original notes.
 - **Training cost (estimate):** the original run did about 60 steps per second. The new windows need far fewer steps per epoch, so expect an epoch to take well under a minute. Confirm this on the first run.
 - **Disconnects:** SAITS saves to Drive only after training finishes, and later runs reuse that file. Set `RETRAIN = True` after changing the model or its data.
 - **GPU out of memory:** lower `BATCH`, or `chunk` in `saits_fill`. Restart the runtime after an out-of-memory error, because the memory often stays occupied.
-- **RAM:** only notebook 01 reads the full CSV. If it crashes, use a high-RAM runtime for that one step.
+- **RAM:** notebook 01 reads the CSV in chunks and should need roughly 4-5 GB, so standard RAM is enough. If a runtime crashes, note which cell was running before moving to a larger one.
