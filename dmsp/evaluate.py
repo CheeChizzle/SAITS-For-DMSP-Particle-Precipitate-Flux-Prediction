@@ -17,12 +17,51 @@ def metrics(obs, pred):
             "bias": err.mean(), "R2": 1 - (err ** 2).sum() / ((obs - obs.mean()) ** 2).sum()}
 
 
-def metrics_by_activity(obs, pred, ae, bins=(0, 100, 300, np.inf)):
+def activity_level(ae):
+    """Label each AE value [nT] as quiet, moderate or active."""
+    return pd.cut(np.asarray(ae), C.ACTIVITY_BINS, labels=C.ACTIVITY_LEVELS, include_lowest=True)
+
+
+def metrics_by_activity(obs, pred, ae):
     """Score quiet, moderate and active conditions separately, using the AE index [nT]."""
-    labels = pd.cut(np.asarray(ae), bins, labels=["quiet", "moderate", "active"], include_lowest=True)
+    labels = activity_level(ae)
     obs, pred = np.asarray(obs), np.asarray(pred)
     return pd.DataFrame({k: metrics(obs[labels == k], pred[labels == k])
                          for k in labels.categories if (labels == k).any()}).T
+
+
+def high_flux_scores(obs, pred, threshold=C.HIGH_FLUX):
+    """How well a model captures strong precipitation. All inputs are log10 flux.
+
+    hit rate: share of the observed high-flux minutes that were predicted to be high.
+    false alarms: share of the predicted high-flux minutes that were not high.
+    energy ratio: total predicted energy / total observed energy, which the largest fluxes dominate.
+    p99 gap: predicted minus observed 99th percentile; negative means the extremes are too weak.
+    """
+    obs, pred = np.asarray(obs, "float64"), np.asarray(pred, "float64")
+    high, called = obs > threshold, pred > threshold
+    both = (high & called).sum()
+    return {"n_high": int(high.sum()),
+            "bias_high": (pred - obs)[high].mean() if high.any() else np.nan,
+            "hit_rate": both / high.sum() if high.any() else np.nan,
+            "false_alarms": 1 - both / called.sum() if called.any() else np.nan,
+            "energy_ratio": (10 ** pred).sum() / (10 ** obs).sum(),
+            "p99_gap": np.percentile(pred, 99) - np.percentile(obs, 99)}
+
+
+def find_storms(times, symh, n, threshold=-50, days_apart=3):
+    """Times of the `n` deepest SymH minima [nT] below `threshold`, at least `days_apart` days apart.
+
+    Storms are chosen from SymH alone, never from model errors, so the choice cannot flatter a model.
+    """
+    lowest = pd.Series(np.asarray(symh), index=pd.DatetimeIndex(times)).sort_values()
+    chosen = []
+    for t in lowest[lowest < threshold].index:
+        if len(chosen) == n:
+            break
+        if all(abs(t - c) >= pd.Timedelta(days=days_apart) for c in chosen):
+            chosen.append(t)
+    return chosen
 
 
 class Climatology:

@@ -24,7 +24,14 @@ Run [07_saits_vs_forest](../notebooks/07_saits_vs_forest.ipynb), which:
 - [x] changes SAITS one thing at a time (what it practises on, loss, inputs, width), and chooses using **validation (2013) only**
 - [x] trains the finalists with 3 seeds and compares them with the forest, with 95% intervals
 
-**Done when** you can state the RMSE difference with its spread. A clear "no" is also a publishable result.
+**Done when** you can state the RMSE difference with its spread.
+
+**Result: yes.** SAITS beats the random forest on all three tasks and both test sets, with an RMSE 0.07-0.09 lower. All three seeds agree and every 95% interval excludes zero. Giving SAITS the forest's prediction as well adds nothing clear.
+
+**Still open: why it wins.** Nearby flux may not be the main reason (see [PROGRESS.md](PROGRESS.md)). Before claiming a cause in the write-up:
+
+- [ ] train SAITS with all flux hidden, to see what surrounding flux is worth
+- [ ] train the forest on all training rows instead of a 200,000-row sample
 
 ## 3. Find out how far ahead flux can be predicted
 
@@ -38,13 +45,20 @@ Run [08_forecast_lead_time](../notebooks/08_forecast_lead_time.ipynb), which:
 
 **Done when** you can say "SAITS beats climatology up to N minutes ahead".
 
+**Result:** SAITS beats climatology *and* the random forest at every lead time tested, up to 60 minutes, even with future drivers hidden. 60 minutes is the longest lead tested, so the limit has not been found.
+
 ## 4. Test quiet and active conditions
 
 This was one of the open questions in your original notes.
 
-- [ ] Report RMSE by AE level for every model (`evaluate.metrics_by_activity`)
-- [ ] Pick 2-3 storms in the test years using SymH, and plot observed against predicted flux
-- [ ] Check bias at high flux. Models trained on squared error usually underpredict the extremes that matter most
+Run [09_quiet_and_active](../notebooks/09_quiet_and_active.ipynb). It trains nothing, so a CPU runtime is enough, but it needs the models that notebook 07 saved to Drive. It:
+
+- [ ] reports RMSE by AE level for every model, and whether SAITS is better at each level
+- [ ] checks bias at high flux. Models trained on squared error usually underpredict the extremes that matter most
+- [ ] picks three storms in the test years using SymH, and plots observed against predicted flux
+- [ ] compares SAITS with PrecipNet on the same minutes of F16 in 2010, for the first time
+
+**Done when** you can say whether SAITS keeps its advantage in active conditions, and how much of the strong flux it misses. Copy `milestone4_*` from `MyDrive/dmsp_saits/results/` into `results/`.
 
 ## 5. Write it up
 
@@ -60,7 +74,7 @@ This was one of the open questions in your original notes.
 
 ## Working within Colab limits
 
-- **Training cost:** notebook 06 took 18 seconds per epoch on Colab and stopped after 18 epochs. Notebook 07 trains up to 10 models and 08 trains 6, so expect a few hours in total. They can be split over several sessions.
+- **Training cost:** notebook 06 took 18 seconds per epoch on Colab and stopped after 18 epochs. On a T4, the 10 models in notebook 07 took 72 minutes. The 6 in notebook 08 take roughly 9 minutes each. Notebook 09 trains nothing.
 - **Disconnects:** 07 and 08 save each finished model to Drive and skip it next time. Only the model being trained is lost. Notebook 06 saves at the end only.
 - **GPU out of memory:** lower `batch` in the call to `train`, then restart the runtime, because the memory often stays occupied.
 - **RAM:** notebook 01 reads the CSV in chunks and should need roughly 4-5 GB, so standard RAM is enough. If a runtime crashes, note which cell was running before moving to a larger one.

@@ -78,11 +78,13 @@ def _choose_hidden(known, s, generator):
     return score, hidden
 
 
-def train(settings, X_train, validation, seed=C.SEED, epochs=40, patience=6, batch=128, retrain=False):
+def train(settings, X_train, validation, seed=C.SEED, epochs=40, patience=6, batch=128, retrain=False,
+          only_load=False):
     """Train one model, or load it from Drive if the same experiment has already finished.
 
     `validation` is a list of (hidden X, mask, true flux) tuples. The epoch with the lowest
-    RMSE, averaged over them, is kept. Returns (model, info).
+    RMSE, averaged over them, is kept. Returns (model, info). With `only_load`, a missing model is
+    an error instead of the start of a long training run.
     """
     seq_len = X_train.shape[1]
     model = TrainedSAITS(settings, seq_len, Scaler().fit(X_train), seed)
@@ -99,6 +101,10 @@ def train(settings, X_train, validation, seed=C.SEED, epochs=40, patience=6, bat
             print(f"{label}: loaded from Drive (validation RMSE {saved['info']['val_rmse']:.4f})")
             return model, saved["info"]
         print(f"{label}: settings changed, training again")
+
+    if only_load:
+        raise FileNotFoundError(f"No finished model for '{label}' with these settings in {path.parent}. "
+                                "Run the notebook that trains it first, with the same EPOCHS and PATIENCE.")
 
     X = torch.from_numpy(model.scaler.transform(X_train)).to(DEVICE)
     optimizer = torch.optim.Adam(model.net.parameters(), lr=1e-3)

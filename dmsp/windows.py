@@ -72,6 +72,17 @@ def hide_block(X, length, seed=C.SEED):
     return _hide(X, (steps >= starts[:, None]) & (steps < starts[:, None] + length))
 
 
+def hide_each_block(X, length):
+    """Hide consecutive blocks of `length` minutes in turn, so that every minute is predicted once.
+
+    Yields (hidden X, mask) for each block. Each block is predicted from the rest of its window.
+    """
+    for start in range(0, X.shape[1], length):
+        where = np.zeros(X.shape[:2], bool)
+        where[:, start:start + length] = True
+        yield _hide(X, where)
+
+
 def hide_tail(X, length, also=()):
     """Forecast-style test: hide the target for the last `length` minutes of each window.
 

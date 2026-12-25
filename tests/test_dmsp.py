@@ -176,3 +176,36 @@ def test_saits_masks_hide_the_right_values():
     score, hidden = _choose_hidden(known, Settings("b", ("y", "p", "d"), hide="tail", hide_in_tail=("d",), max_hidden=60), g)
     assert not score[..., 1:].any() and not hidden[..., 1].any() and not hidden[:, :36].any()
     assert (hidden[:, -5:, 2] == known[:, -5:, 2]).all() and (hidden[:, -5:, 0] == known[:, -5:, 0]).all()
+
+
+def test_hide_each_block_predicts_every_minute_once():
+    X = np.random.default_rng(0).normal(size=(3, 50, 2)).astype("float32")
+    X[1, 5:9, 0] = np.nan
+    times_scored = np.zeros((3, 50), int)
+    for hidden, mask in windows.hide_each_block(X, 24):
+        assert np.isnan(hidden[..., 0][mask]).all() and np.isfinite(hidden[..., 1]).all()
+        times_scored += mask
+    np.testing.assert_array_equal(times_scored, np.isfinite(X[..., 0]).astype(int))
+
+
+def test_high_flux_scores():
+    obs, pred = np.array([10., 10, 12, 13]), np.array([10., 12, 11, 13])
+    s = evaluate.high_flux_scores(obs, pred, threshold=11.5)
+    assert (s["n_high"], s["hit_rate"], s["false_alarms"], s["bias_high"]) == (2, .5, .5, -.5)
+    assert evaluate.high_flux_scores(obs, obs)["energy_ratio"] == 1
+
+
+def test_find_storms_keeps_the_deepest_and_separates_them():
+    t = pd.date_range("2014-01-01", periods=20, freq="1D")
+    symh = np.zeros(20)
+    symh[[2, 3, 10, 15]] = [-90, -120, -60, -40]
+    assert evaluate.find_storms(t, symh, 3) == [t[3], t[10]]
+
+
+def test_only_load_never_trains(tmp_path, monkeypatch):
+    pytest.importorskip("pypots")
+    from dmsp.saits import Settings, train
+    monkeypatch.setattr(C, "MODELS_DIR", tmp_path)
+    X = np.random.default_rng(0).normal(size=(4, 24, 2)).astype("float32")
+    with pytest.raises(FileNotFoundError):
+        train(Settings("missing", ("y", "p")), X, [], only_load=True)

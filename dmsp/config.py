@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+import numpy as np
+
 # ---- Paths -----------------------------------------------------------------
 # Defaults are for Colab + Google Drive. Set the environment variables to run elsewhere.
 ZENODO_URL = "https://zenodo.org/records/4281122/files/AI_Ready_DMSP_Data.csv"
@@ -49,5 +51,10 @@ DRIVERS = [f for f in RF_FEATURES if f not in KNOWN_AHEAD]
 # ---- Forecasting (notebook 08) ---------------------------------------------
 FORECAST_SEQ_LEN = 192           # 132 minutes of history: more than one full orbit
 FORECAST_MINUTES = 60
+
+# ---- Quiet and active conditions (notebook 09) -----------------------------
+ACTIVITY_BINS = (0, 100, 300, np.inf)      # AE [nT]
+ACTIVITY_LEVELS = ["quiet", "moderate", "active"]
+HIGH_FLUX = np.log10(1 / EV_TO_ERG)        # 1 erg / cm^2 / s, as log10(eV / cm^2 / s): about 11.8
 
 SEED = 0
