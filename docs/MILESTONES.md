@@ -32,10 +32,10 @@ Run [07_saits_vs_forest](../notebooks/07_saits_vs_forest.ipynb), which:
 
 Run [10_why_saits_wins](../notebooks/10_why_saits_wins.ipynb), which climbs from the forest to SAITS one change at a time:
 
-- [ ] trains the forest on all training rows instead of a 200,000-row sample
-- [ ] trains a plain neural network that sees one minute at a time
-- [ ] trains SAITS with all flux hidden, to see what surrounding flux is worth
-- [ ] trains the plain network with driver history, to see whether a sequence model is needed at all
+- [x] trains the forest on all training rows instead of a 200,000-row sample
+- [x] trains a plain neural network that sees one minute at a time
+- [x] trains SAITS with all flux hidden, to see what surrounding flux is worth
+- [x] trains the plain network with driver history, to see whether a sequence model is needed at all
 
 **Done when** you can say which step gives most of the gain. Copy `why_saits_*` from `MyDrive/dmsp_saits/results/` into `results/`.
 
