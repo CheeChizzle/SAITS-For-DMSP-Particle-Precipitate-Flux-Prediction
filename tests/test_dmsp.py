@@ -209,3 +209,44 @@ def test_only_load_never_trains(tmp_path, monkeypatch):
     X = np.random.default_rng(0).normal(size=(4, 24, 2)).astype("float32")
     with pytest.raises(FileNotFoundError):
         train(Settings("missing", ("y", "p")), X, [], only_load=True)
+
+
+def test_compare_accepts_several_reference_seeds():
+    rng = np.random.default_rng(0)
+    days = np.repeat(np.arange("2014-01-01", "2014-03-02", dtype="datetime64[D]"), 50)
+    obs = rng.normal(size=len(days))
+    noise = lambda size: obs + rng.normal(0, size, len(days))
+    good, bad = [noise(.5) for _ in range(3)], [noise(1) for _ in range(2)]
+    assert evaluate.compare(obs, good, bad, days)["verdict"] == "better"
+    one, listed = evaluate.compare(obs, good, bad[0], days), evaluate.compare(obs, good, bad[:1], days)
+    assert one == listed
+    mixed = evaluate.compare(obs, good, [bad[0], noise(.3)], days)      # the seeds disagree
+    assert mixed["verdict"] == "no clear difference"
+
+
+def test_minutes_to_nearest():
+    seen = np.array([[0, 1, 0, 0, 0, 1], [0] * 6], bool)
+    out = windows.minutes_to_nearest(seen)
+    assert out[0].tolist() == [1, 0, 1, 2, 1, 0] and np.isinf(out[1]).all()
+
+
+def test_hide_all_leaves_no_flux():
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("pypots")
+    from dmsp.saits import Settings, _choose_hidden
+    known = torch.rand(20, 30, 3, generator=torch.Generator().manual_seed(1)) < 0.8
+    score, hidden = _choose_hidden(known, Settings("a", ("y", "p", "d"), hide="all"), torch.Generator())
+    assert (hidden[..., 0] == known[..., 0]).all() and not hidden[..., 1:].any() and (score == hidden).all()
+
+
+def test_network_learns_and_reloads(tmp_path, monkeypatch, capsys):
+    pytest.importorskip("torch")
+    from dmsp.network import train_network
+    monkeypatch.setattr(C, "MODELS_DIR", tmp_path)
+    X = np.random.default_rng(0).normal(size=(4000, 3)).astype("float32")
+    y = 9 + X[:, 0] * X[:, 1]
+    first = train_network("toy", X[:3000], y[:3000], X[3000:], y[3000:], epochs=15, batch=128)
+    assert np.sqrt(np.mean((first.predict(X[3000:]) - y[3000:]) ** 2)) < 0.4 * y.std()
+    again = train_network("toy", X[:3000], y[:3000], X[3000:], y[3000:], epochs=15, batch=128)
+    assert "loaded from Drive" in capsys.readouterr().out
+    np.testing.assert_allclose(first.predict(X), again.predict(X))

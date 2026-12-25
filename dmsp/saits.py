@@ -24,7 +24,8 @@ class Settings:
     """One SAITS experiment. `features` must start with the target."""
     name: str
     features: tuple
-    hide: str = "gaps"            # "points": PyPOTS default; "gaps": runs of flux; "tail": the last minutes
+    hide: str = "gaps"            # "points": PyPOTS default; "gaps": runs of flux; "tail": the last minutes;
+                                  # "all": all flux, so SAITS never sees any
     loss: str = "mse"             # "mse" matches RMSE scoring; "mae" is the PyPOTS default
     hide_in_tail: tuple = ()      # with hide="tail": other features to hide there as well
     max_hidden: int = 30          # longest run of hidden flux, in minutes
@@ -61,6 +62,10 @@ def _choose_hidden(known, s, generator):
     device = known.device
     if s.hide == "points":
         chosen = (torch.rand(known.shape, device=device, generator=generator) < 0.2) & known
+        return chosen, chosen
+    if s.hide == "all":
+        chosen = torch.zeros_like(known)
+        chosen[..., 0] = known[..., 0]
         return chosen, chosen
     length = torch.randint(5, s.max_hidden + 1, (n,), device=device, generator=generator)
     if s.hide == "tail":

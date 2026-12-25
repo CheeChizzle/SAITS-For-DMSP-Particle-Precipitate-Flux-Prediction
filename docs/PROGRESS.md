@@ -1,6 +1,6 @@
 # Where the project stands
 
-**In short:** SAITS now beats the random forest at filling gaps and at forecasting up to 60 minutes ahead. Milestones 1-3 are done. Next is [milestone 4](MILESTONES.md): does this hold in active conditions?
+**In short:** SAITS now beats the random forest at filling gaps and at forecasting up to 60 minutes ahead. Its lead is largest in active conditions. But PrecipNet, a plain network that sees no surrounding flux, is slightly better than SAITS where the two can be compared. Milestones 1-4 are done. Next is [notebook 10](../notebooks/10_why_saits_wins.ipynb): *why* does SAITS beat the forest?
 
 All scores are RMSE in log10 flux on test data the models never saw. Lower is better.
 
@@ -32,7 +32,26 @@ The milestone 1 loss came from how SAITS was trained. Mean validation RMSE (2013
 - The simplest use of nearby flux, shifting the forest by its recent errors, gains less than 0.01.
 - SAITS's advantage does not fade with lead time (below), although recent flux should matter less and less.
 
-SAITS also sees how the drivers and position change over the whole window, and trains on far more minutes than the forest's 200,000. Either could explain the gain. Milestone 2 lists two runs that would settle it.
+SAITS also sees how the drivers and position change over the whole window, and trains on far more minutes than the forest's 200,000. Either could explain the gain, and so could simply being a neural network. Notebook 10 separates them.
+
+## Milestone 4: SAITS leads most when it is active, but not over PrecipNet
+
+Every minute scored with 24-minute blocks of flux hidden, from [milestone4_activity.csv](../results/milestone4_activity.csv). Activity is by AE: quiet up to 100 nT, active above 300 nT.
+
+| Data | Activity | SAITS | Random forest | PrecipNet | Climatology |
+|---|---|---|---|---|---|
+| 2014 | quiet | **0.668** | 0.738 | not a fair test | 0.850 |
+| 2014 | moderate | **0.702** | 0.814 | not a fair test | 0.909 |
+| 2014 | active | **0.746** | 0.876 | not a fair test | 1.061 |
+| F16 in 2010 | quiet | 0.761 | 0.838 | **0.739** | 1.040 |
+| F16 in 2010 | moderate | 0.814 | 0.916 | **0.796** | 1.087 |
+| F16 in 2010 | active | 0.836 | 0.948 | **0.796** | 1.189 |
+
+- **SAITS beats the forest at every level**, and by more as activity rises.
+- **PrecipNet beats SAITS by 0.022 overall** on the same minutes (95% interval 0.018 to 0.026). It sees no flux, but has the drivers' history over 6 hours. It was also trained on other satellites from 2010, which SAITS never saw, so the comparison slightly favours it.
+- **Strong precipitation is mostly missed.** Of the minutes above 1 erg/cm²/s, SAITS finds 25% in 2014 and the forest under 1%. On F16 in 2010, SAITS finds 18% and PrecipNet 26%. SAITS predicts only 34-41% of the total energy, so don't use it as an energy input without correction.
+- When SAITS does predict high flux, it is right on average: its bias there is within about 0.15. The forest is 0.3-0.5 too low.
+- **Storms:** SAITS beats the forest in both storms found (0.76 against 0.87 on 30 April 2014, and 0.73 against 0.86 on 13 April). At SymH -75 and -51 nT these are moderate and weak storms, so nothing here tests a severe one.
 
 ## Milestone 3: SAITS has skill at least 60 minutes ahead
 
@@ -123,7 +142,7 @@ These change what the earlier results mean. All are addressed in the new noteboo
 ## Abstract claims to revisit
 
 - **Random forest baselines:** if you have that code elsewhere (another notebook or the remote machine), add it. If not, use the results from notebook 05.
-- **"Results demonstrate the promise ... of advanced sequence models":** now supported, and you can be specific: SAITS lowers RMSE by 0.07-0.09 against a random forest at gap filling, and beats it up to 60 minutes ahead. Don't credit surrounding flux until that has been tested.
+- **"Results demonstrate the promise ... of advanced sequence models":** now supported, and you can be specific: SAITS lowers RMSE by 0.07-0.09 against a random forest at gap filling, and beats it up to 60 minutes ahead. Don't credit surrounding flux until notebook 10 has run, and report that PrecipNet does slightly better on F16 in 2010.
 - **"Computational resource limitations constrained large-scale experiments":** much of the cost came from near-duplicate windows. The redesigned training set should fit easily on a T4.
 
 ## What the reorganization changed

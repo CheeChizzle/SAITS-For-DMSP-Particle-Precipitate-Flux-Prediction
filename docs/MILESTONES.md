@@ -30,8 +30,14 @@ Run [07_saits_vs_forest](../notebooks/07_saits_vs_forest.ipynb), which:
 
 **Still open: why it wins.** Nearby flux may not be the main reason (see [PROGRESS.md](PROGRESS.md)). Before claiming a cause in the write-up:
 
-- [ ] train SAITS with all flux hidden, to see what surrounding flux is worth
-- [ ] train the forest on all training rows instead of a 200,000-row sample
+Run [10_why_saits_wins](../notebooks/10_why_saits_wins.ipynb), which climbs from the forest to SAITS one change at a time:
+
+- [ ] trains the forest on all training rows instead of a 200,000-row sample
+- [ ] trains a plain neural network that sees one minute at a time
+- [ ] trains SAITS with all flux hidden, to see what surrounding flux is worth
+- [ ] trains the plain network with driver history, to see whether a sequence model is needed at all
+
+**Done when** you can say which step gives most of the gain. Copy `why_saits_*` from `MyDrive/dmsp_saits/results/` into `results/`.
 
 ## 3. Find out how far ahead flux can be predicted
 
@@ -58,7 +64,11 @@ Run [09_quiet_and_active](../notebooks/09_quiet_and_active.ipynb). It trains not
 - [x] picks three storms in the test years using SymH, and plots observed against predicted flux
 - [x] compares SAITS with PrecipNet on the same minutes of F16 in 2010, for the first time
 
-**Done when** you can say whether SAITS keeps its advantage in active conditions, and how much of the strong flux it misses. Copy `milestone4_*` from `MyDrive/dmsp_saits/results/` into `results/`.
+**Done when** you can say whether SAITS keeps its advantage in active conditions, and how much of the strong flux it misses.
+
+**Result: yes, against the forest.** SAITS's lead over the forest grows with activity, from 0.07 when quiet to 0.13 when active (2014). It still finds only about a quarter of the strong minutes. PrecipNet is slightly better than SAITS on F16 in 2010, at every activity level.
+
+Only two storms were found, both in April 2014. F16 had no scored minutes with SymH below -50 nT in 2010.
 
 ## 5. Write it up
 
@@ -74,7 +84,7 @@ Run [09_quiet_and_active](../notebooks/09_quiet_and_active.ipynb). It trains not
 
 ## Working within Colab limits
 
-- **Training cost:** notebook 06 took 18 seconds per epoch on Colab and stopped after 18 epochs. On a T4, the 10 models in notebook 07 took 72 minutes. The 6 in notebook 08 take roughly 9 minutes each. Notebook 09 trains nothing.
+- **Training cost:** notebook 06 took 18 seconds per epoch on Colab and stopped after 18 epochs. On a T4, the 10 models in notebook 07 took 72 minutes. The 6 in notebook 08 take roughly 9 minutes each. Notebook 09 trains nothing. Notebook 10 trains 9 models, plus a large forest on the CPU.
 - **Disconnects:** 07 and 08 save each finished model to Drive and skip it next time. Only the model being trained is lost. Notebook 06 saves at the end only.
 - **GPU out of memory:** lower `batch` in the call to `train`, then restart the runtime, because the memory often stays occupied.
 - **RAM:** notebook 01 reads the CSV in chunks and should need roughly 4-5 GB, so standard RAM is enough. If a runtime crashes, note which cell was running before moving to a larger one.

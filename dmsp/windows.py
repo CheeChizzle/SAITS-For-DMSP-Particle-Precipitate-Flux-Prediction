@@ -83,6 +83,14 @@ def hide_each_block(X, length):
         yield _hide(X, where)
 
 
+def minutes_to_nearest(visible):
+    """For each minute of each window, the distance to the nearest True; infinity if there is none."""
+    steps = np.arange(visible.shape[1])
+    before = np.maximum.accumulate(np.where(visible, steps, -np.inf), axis=1)
+    after = np.minimum.accumulate(np.where(visible, steps, np.inf)[:, ::-1], axis=1)[:, ::-1]
+    return np.minimum(steps - before, after - steps)
+
+
 def hide_tail(X, length, also=()):
     """Forecast-style test: hide the target for the last `length` minutes of each window.
 
