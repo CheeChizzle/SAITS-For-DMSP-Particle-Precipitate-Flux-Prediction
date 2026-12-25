@@ -4,11 +4,11 @@ Planned for a single Colab T4. Finishing 1-3 gives a complete, defensible projec
 
 ## 1. Get real numbers for every model
 
-- [ ] Run notebooks 01-06 in order on the real data
+- [x] Run notebooks 01-06 in order on the real data
 - [x] In 01, check the gap table: median 1 minute, but at least 1% of gaps are longer than a 96-minute window
-- [ ] In 06, check "rows used" before training. If it is well below 70%, lower `MIN_OBSERVED` in `dmsp/config.py`
-- [ ] In 04, check that observed and predicted percentiles cover a similar range
-- [ ] Commit `results/scores.csv` to the repository
+- [x] In 06, check "rows used" before training. If it is well below 70%, lower `MIN_OBSERVED` in `dmsp/config.py`
+- [x] In 04, check that observed and predicted percentiles cover a similar range
+- [x] Commit `results/scores.csv` to the repository
 
 **Done when** `scores.csv` has rows for climatology, random forest, PrecipNet and SAITS.
 
