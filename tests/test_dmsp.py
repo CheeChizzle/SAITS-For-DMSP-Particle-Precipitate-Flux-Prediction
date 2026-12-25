@@ -71,6 +71,21 @@ def test_windows_do_not_bridge_long_gaps():
     assert sorted(pd.DatetimeIndex(times).year) == [2011, 2012]
 
 
+def test_short_stretches_are_padded_and_sparse_ones_skipped():
+    df = pd.concat([table(16, "2012-01-01", 40), table(16, "2012-02-01", 5), table(16, "2012-03-01", 130)])
+    X, times, sats = windows.make_windows(df, FEATURES, seq_len=96)
+    assert np.isfinite(X[..., 0]).sum(axis=1).tolist() == [40, 96, 34]
+    assert np.isnan(X[0, 40:]).all()
+    assert windows.coverage(df, times, sats) == pytest.approx(170 / 175)
+
+
+def test_hiding_never_removes_every_target_value():
+    X = np.full((1, 96, 2), np.nan, "float32")
+    X[0, 86:, 0] = 1
+    hidden, mask = windows.hide_tail(X, 15)
+    assert not mask.any() and np.isfinite(hidden[..., 0]).sum() == 10
+
+
 @pytest.mark.parametrize("hide", [windows.hide_block, windows.hide_tail])
 def test_hiding_removes_only_the_target(hide):
     X = np.random.default_rng(0).normal(size=(50, 96, 3)).astype("float32")

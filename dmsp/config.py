@@ -30,6 +30,7 @@ PRECIPNET_YEAR, PRECIPNET_SAT = 2010, 16
 # ---- SAITS windows ---------------------------------------------------------
 CADENCE = "1min"
 SEQ_LEN = 96                     # minutes; a little under one ~101-minute DMSP orbit
+MIN_OBSERVED = 0.2               # skip windows with flux in less than this share of minutes
 SAITS_FEATURES = [LOG_FLUX, "SC_AACGM_LAT", "sin_SC_AACGM_LTIME", "cos_SC_AACGM_LTIME",
                   "AE", "Bz", "SymH"]
 
